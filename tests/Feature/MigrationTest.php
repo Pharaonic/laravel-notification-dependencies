@@ -91,6 +91,20 @@ class MigrationTest extends TestCase
         $this->assertTrue(Schema::hasTable($this->dependencyTable()));
     }
 
+    public function test_migrating_again_over_the_table_it_created_leaves_it_in_place(): void
+    {
+        $id = $this->storeNotification();
+        DB::table($this->dependencyTable())->insert($this->link($id));
+
+        // An application that ran the auto-loaded migration of an earlier
+        // release, then publishes the migration, runs it under a new name.
+        DB::table('migrations')->delete();
+
+        $this->app->make(Kernel::class)->call('migrate', ['--force' => true]);
+
+        $this->assertSame(1, $this->dependencyCount());
+    }
+
     public function test_migrating_over_an_existing_table_fails(): void
     {
         $kernel = $this->app->make(Kernel::class);

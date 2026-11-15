@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Fixed
+
+- A fresh `migrate` (`migrate:fresh`, `RefreshDatabase`, CI or a new environment) no longer fails when the application's `notifications` migration is dated after the package migration. The migration is published under the current date instead of being loaded from the package, so it runs after the `notifications` table is created (#13).
+
+### Upgrading
+
+- Publish the migration with `php artisan vendor:publish --tag=notification-dependencies-migrations`. The package no longer runs it automatically, so a fresh database needs the published copy.
+- When the table already exists from an earlier release, the published migration leaves it in place.
+
 ## 6.1.0 - 2026-11-12
 
 ### Changed

@@ -26,10 +26,11 @@ php artisan notifications:table
 php artisan migrate
 
 composer require pharaonic/laravel-notification-dependencies:^6.0
+php artisan vendor:publish --tag=notification-dependencies-migrations
 php artisan migrate
 ```
 
-The service provider is registered automatically, and `migrate` creates the `notification_dependencies` table. Publish the configuration when you need to change it:
+The service provider is registered automatically. The migration is published under the current date, so it runs after the `notifications` migration, even on a fresh database, and `migrate` creates the `notification_dependencies` table. Publish the configuration when you need to change it:
 
 ```bash
 php artisan vendor:publish --tag=notification-dependencies-config

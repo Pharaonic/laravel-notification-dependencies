@@ -18,6 +18,10 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
+        // The package publishes its migration instead of loading it, so the
+        // tests run it from the package, as a published copy would run.
+        $this->app['migrator']->path(dirname(__DIR__).'/database/migrations');
+
         Relation::$morphMap = [];
         $this->freshDatabase();
     }

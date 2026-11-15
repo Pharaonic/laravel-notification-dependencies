@@ -39,15 +39,16 @@ final class NotificationDependenciesServiceProvider extends ServiceProvider
             }
         });
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/notification-dependencies.php' => $this->app->configPath('pharaonic/notification-dependencies.php'),
             ], ['pharaonic', 'laravel-notification-dependencies', 'pharaonic-config', 'notification-dependencies-config']);
 
+            // Published under the current time rather than loaded from the
+            // package, so it runs after the application's notifications
+            // migration, even on a fresh database.
             $this->publishes([
-                __DIR__.'/../database/migrations' => $this->app->databasePath('migrations'),
+                __DIR__.'/../database/migrations/2026_11_06_000001_create_pharaonic_notification_dependencies_table.php' => $this->app->databasePath('migrations/'.date('Y_m_d_His').'_create_pharaonic_notification_dependencies_table.php'),
             ], ['pharaonic', 'laravel-notification-dependencies', 'pharaonic-migrations', 'notification-dependencies-migrations']);
         }
     }

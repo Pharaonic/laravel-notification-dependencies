@@ -44,14 +44,27 @@ class ServiceProviderTest extends TestCase
         }
     }
 
-    public function test_the_migrations_publish_under_their_tags(): void
+    public function test_the_migration_publishes_under_its_tags_with_the_current_timestamp(): void
     {
-        $target = $this->app->databasePath('migrations');
-
         foreach (['pharaonic', 'laravel-notification-dependencies', 'pharaonic-migrations', 'notification-dependencies-migrations'] as $tag) {
-            $paths = ServiceProvider::pathsToPublish(NotificationDependenciesServiceProvider::class, $tag);
+            $targets = array_values(array_filter(
+                ServiceProvider::pathsToPublish(NotificationDependenciesServiceProvider::class, $tag),
+                fn (string $target) => str_contains($target, 'create_pharaonic_notification_dependencies_table'),
+            ));
 
-            $this->assertContains($target, $paths, $tag);
+            $this->assertCount(1, $targets, $tag);
+            $this->assertSame($this->app->databasePath('migrations'), dirname($targets[0]), $tag);
+            $this->assertMatchesRegularExpression('/^\d{4}_\d{2}_\d{2}_\d{6}_create_pharaonic_notification_dependencies_table\.php$/', basename($targets[0]), $tag);
+            $this->assertGreaterThanOrEqual(date('Y_m_d'), substr(basename($targets[0]), 0, 10), $tag);
         }
+    }
+
+    public function test_the_migration_is_not_loaded_automatically(): void
+    {
+        $this->app->forgetInstance('migrator');
+
+        $paths = array_map('realpath', $this->app->make('migrator')->paths());
+
+        $this->assertNotContains(realpath(dirname(__DIR__, 2).'/database/migrations'), $paths);
     }
 }
