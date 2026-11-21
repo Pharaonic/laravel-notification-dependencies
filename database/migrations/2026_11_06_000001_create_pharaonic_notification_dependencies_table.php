@@ -25,15 +25,15 @@ class CreatePharaonicNotificationDependenciesTable extends Migration
         if (! Schema::hasTable($notifications)) {
             throw new RuntimeException(sprintf(
                 'pharaonic/laravel-notification-dependencies needs the [%s] table first. '
-                .'Run "php artisan notifications:table", then delete this migration and publish it again '
-                .'with "php artisan vendor:publish --tag=notification-dependencies-migrations", so it runs after that table is created.',
+                .'Run "php artisan notifications:table", then "php artisan vendor:publish --tag=notification-dependencies-migrations" '
+                .'so this migration runs after that table is created (delete a copy you published earlier first), and migrate again.',
                 $notifications
             ));
         }
 
         if (Schema::hasTable($name)) {
-            // Created by this migration under the name an earlier release
-            // loaded it with, before the application published it.
+            // Created by this migration when it ran from the package, before
+            // the application published it under another name.
             if (Schema::hasColumns($name, ['notification_id', 'dependable_type', 'dependable_id'])) {
                 return;
             }

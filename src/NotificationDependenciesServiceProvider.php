@@ -6,6 +6,7 @@ namespace Pharaonic\Laravel\NotificationDependencies;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\ServiceProvider;
@@ -39,17 +40,36 @@ final class NotificationDependenciesServiceProvider extends ServiceProvider
             }
         });
 
+        // Loaded from the package until the application publishes it, so the
+        // published copy, and not both, runs.
+        $this->callAfterResolving('migrator', function (Migrator $migrator) {
+            if ($this->publishedMigration() === null) {
+                $migrator->path(__DIR__.'/../database/migrations');
+            }
+        });
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/notification-dependencies.php' => $this->app->configPath('pharaonic/notification-dependencies.php'),
             ], ['pharaonic', 'laravel-notification-dependencies', 'pharaonic-config', 'notification-dependencies-config']);
 
-            // Published under the current time rather than loaded from the
-            // package, so it runs after the application's notifications
-            // migration, even on a fresh database.
+            // Published under the current time, so it runs after the
+            // application's notifications migration, even on a fresh
+            // database. Publishing again keeps the copy already published.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_11_06_000001_create_pharaonic_notification_dependencies_table.php' => $this->app->databasePath('migrations/'.date('Y_m_d_His').'_create_pharaonic_notification_dependencies_table.php'),
+                __DIR__.'/../database/migrations/2026_11_06_000001_create_pharaonic_notification_dependencies_table.php' => $this->publishedMigration()
+                    ?? $this->app->databasePath('migrations/'.date('Y_m_d_His').'_create_pharaonic_notification_dependencies_table.php'),
             ], ['pharaonic', 'laravel-notification-dependencies', 'pharaonic-migrations', 'notification-dependencies-migrations']);
         }
+    }
+
+    /**
+     * The application's published copy of the migration, if any.
+     */
+    private function publishedMigration(): ?string
+    {
+        $files = glob($this->app->databasePath('migrations/*_create_pharaonic_notification_dependencies_table.php'));
+
+        return $files ? $files[0] : null;
     }
 }

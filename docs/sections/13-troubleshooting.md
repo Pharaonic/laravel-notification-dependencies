@@ -16,13 +16,15 @@ $user->notify((new OrderCommented)->dependsOn($comment));
 
 ### The migration fails with "needs the [notifications] table first"
 
-Laravel's `notifications` table didn't exist when the migration ran, usually because the migration was published before the `notifications` migration was created. Create the `notifications` table, delete the published `create_pharaonic_notification_dependencies_table` migration, publish it again, and migrate:
+Laravel's `notifications` table didn't exist when the migration ran: it has no migration yet, or its migration is dated after this one. Create the `notifications` migration if you don't have one, publish this migration so it runs after it, and migrate:
 
 ```bash title="Terminal" no-line-numbers
 php artisan notifications:table
 php artisan vendor:publish --tag=notification-dependencies-migrations
 php artisan migrate
 ```
+
+If you published the migration before you created the `notifications` migration, delete the published `create_pharaonic_notification_dependencies_table` migration first, so it is published again under the current date.
 
 ### The migration fails with "table already exists"
 

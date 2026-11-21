@@ -34,7 +34,9 @@ php artisan vendor:publish --tag=notification-dependencies-migrations
 php artisan migrate
 ```
 
-The migration is published under the current date, so it runs after your `notifications` migration, including on a fresh database such as `migrate:fresh`, `RefreshDatabase` or CI. Publish it after the `notifications` table is created.
+The migration is published under the current date, so it runs after your `notifications` migration, including on a fresh database such as `migrate:fresh`, `RefreshDatabase` or CI. Publish it after the `notifications` migration is created. Publishing again keeps the copy you already have.
+
+Until a copy is published in `database/migrations`, the package runs its own, dated `2026_11_06_000001`, so a plain `migrate` still works when your `notifications` migration is older than that. Once you publish it, the package stops running its own copy.
 
 The migration stops with an explanation when the `notifications` table is missing, or when another table with the dependency table's name already exists.
 

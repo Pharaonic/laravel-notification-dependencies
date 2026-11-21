@@ -59,12 +59,35 @@ class ServiceProviderTest extends TestCase
         }
     }
 
-    public function test_the_migration_is_not_loaded_automatically(): void
+    public function test_the_migration_is_loaded_from_the_package_until_it_is_published(): void
     {
-        $this->app->forgetInstance('migrator');
-
         $paths = array_map('realpath', $this->app->make('migrator')->paths());
 
-        $this->assertNotContains(realpath(dirname(__DIR__, 2).'/database/migrations'), $paths);
+        $this->assertContains(realpath(dirname(__DIR__, 2).'/database/migrations'), $paths);
+    }
+
+    public function test_a_published_copy_replaces_the_package_migration_and_is_published_again_in_place(): void
+    {
+        $published = $this->app->databasePath('migrations/2026_11_21_000000_create_pharaonic_notification_dependencies_table.php');
+        file_put_contents($published, "<?php\n");
+
+        try {
+            $this->refreshApplication();
+
+            $paths = array_map('realpath', $this->app->make('migrator')->paths());
+            $this->assertNotContains(realpath(dirname(__DIR__, 2).'/database/migrations'), $paths);
+
+            foreach (['pharaonic', 'laravel-notification-dependencies', 'pharaonic-migrations', 'notification-dependencies-migrations'] as $tag) {
+                $targets = array_values(array_filter(
+                    ServiceProvider::pathsToPublish(NotificationDependenciesServiceProvider::class, $tag),
+                    fn (string $target) => str_contains($target, 'create_pharaonic_notification_dependencies_table'),
+                ));
+
+                $this->assertCount(1, $targets, $tag);
+                $this->assertSame(realpath($published), realpath($targets[0]), $tag);
+            }
+        } finally {
+            unlink($published);
+        }
     }
 }

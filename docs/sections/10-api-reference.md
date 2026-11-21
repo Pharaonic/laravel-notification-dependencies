@@ -46,7 +46,7 @@ Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `fals
 | Tag | Publishes |
 | --- | --- |
 | `notification-dependencies-config` | `config/pharaonic/notification-dependencies.php` |
-| `notification-dependencies-migrations` | The migration, to `database/migrations` under the current date |
+| `notification-dependencies-migrations` | The migration, to `database/migrations` under the current date (publishing again keeps an existing copy) |
 | `laravel-notification-dependencies` | This package's configuration and migration |
 | `pharaonic-config` | The configuration, shared tag with other Pharaonic packages |
 | `pharaonic-migrations` | The migration, shared tag with other Pharaonic packages |
