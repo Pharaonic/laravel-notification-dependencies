@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pharaonic\Laravel\NotificationDependencies\Support;
 
+use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Notifications\DatabaseNotification;
@@ -64,16 +65,14 @@ final class NotificationDependenciesManager
         $class = get_class($model);
 
         if (! self::watchesAllModels() && ! self::usesTrait($model)) {
-            throw new InvalidArgumentException(sprintf(
-                'A notification can only depend on a model that uses %s, so its deletion deletes the notification. '
-                .'Add it to [%s], or set pharaonic.notification-dependencies.all_models to true.',
-                HasDependentNotifications::class,
-                $class
-            ));
+            throw new InvalidArgumentException(MessageTranslator::get('dependency_without_trait', [
+                'trait' => HasDependentNotifications::class,
+                'model' => $class,
+            ]));
         }
 
         if (! $model->exists) {
-            throw new InvalidArgumentException(sprintf('A notification cannot depend on an unsaved [%s] model. Save it first.', $class));
+            throw new InvalidArgumentException(MessageTranslator::get('unsaved_dependency', ['model' => $class]));
         }
 
         $identity = self::resolve($model);
@@ -115,16 +114,15 @@ final class NotificationDependenciesManager
         $declared = method_exists($notification, 'dependencies') ? $notification->dependencies() : [];
 
         if (! is_array($declared)) {
-            throw new InvalidArgumentException(sprintf('%s::dependencies() must return an array of models.', get_class($notification)));
+            throw new InvalidArgumentException(MessageTranslator::get('dependencies_not_array', ['notification' => get_class($notification)]));
         }
 
         foreach ($declared as $model) {
             if (! $model instanceof Model) {
-                throw new InvalidArgumentException(sprintf(
-                    '%s::dependencies() must only return Eloquent models, got [%s].',
-                    get_class($notification),
-                    get_debug_type($model)
-                ));
+                throw new InvalidArgumentException(MessageTranslator::get('dependency_not_model', [
+                    'notification' => get_class($notification),
+                    'type' => get_debug_type($model),
+                ]));
             }
 
             $identity = self::identify($model);
@@ -171,6 +169,17 @@ final class NotificationDependenciesManager
     public static function purge(Model $model): void
     {
         (new PurgeDependentNotifications)($model);
+    }
+
+    /**
+     * The after-commit callbacks of the notifications connection.
+     */
+    public static function transactions(): Transactions
+    {
+        /** @var Transactions $transactions */
+        $transactions = Container::getInstance()->make(Transactions::class);
+
+        return $transactions;
     }
 
     /**
@@ -244,7 +253,7 @@ final class NotificationDependenciesManager
         $id = self::keyOf($notification->getKey());
 
         if ($id === null) {
-            throw new RuntimeException('The stored notification has no usable primary key.');
+            throw new RuntimeException(MessageTranslator::get('notification_without_key'));
         }
 
         return $id;
@@ -303,17 +312,17 @@ final class NotificationDependenciesManager
         $key = self::keyOf($model->getOriginal($model->getKeyName(), $model->getKey()));
 
         if ($key === null) {
-            return sprintf('A notification can only depend on a [%s] model with an integer or non-empty string primary key.', $class);
+            return MessageTranslator::get('invalid_key', ['model' => $class]);
         }
 
         $type = $model->getMorphClass();
 
         foreach ([
-            'morph type' => [$type, self::MAX_TYPE_LENGTH],
-            'primary key' => [$key, self::MAX_KEY_LENGTH],
-        ] as $what => [$value, $limit]) {
+            'type_too_long' => [$type, self::MAX_TYPE_LENGTH],
+            'key_too_long' => [$key, self::MAX_KEY_LENGTH],
+        ] as $message => [$value, $limit]) {
             if (strlen($value) > $limit) {
-                return sprintf('The %s of the [%s] dependency is longer than %d characters.', $what, $class, $limit);
+                return MessageTranslator::get($message, ['model' => $class, 'limit' => $limit]);
             }
         }
 

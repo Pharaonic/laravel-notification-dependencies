@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\NotificationDependencies\Actions;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Notifications\DatabaseNotification;
 use InvalidArgumentException;
+use PDOException;
+use Pharaonic\Laravel\NotificationDependencies\Support\MessageTranslator;
 use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesManager as Manager;
 use Throwable;
 
@@ -38,30 +41,83 @@ final class LinkDependencies
                 ->where($notification->getKeyName(), Manager::idOf($notification))
                 ->delete();
 
-            throw new InvalidArgumentException(sprintf(
-                'The notification was stored on the [%s] connection, but dependencies are only purged on [%s], '
-                .'the connection of %s. A notifiable with its own connection is not supported.',
-                $notification->getConnection()->getName(),
-                Manager::notificationModel()->getConnection()->getName(),
-                DatabaseNotification::class
-            ));
+            throw new InvalidArgumentException(MessageTranslator::get('notification_on_other_connection', [
+                'connection' => (string) $notification->getConnection()->getName(),
+                'expected' => (string) Manager::notificationModel()->getConnection()->getName(),
+                'class' => DatabaseNotification::class,
+            ]));
         }
 
+        $outsideTransaction = $notification->getConnection()->transactionLevel() === 0;
+
         try {
-            $notification->getConnection()->transaction(function () use ($notification, $identities) {
-                $id = Manager::idOf($notification);
-
-                $this->insert($notification, $id, $identities);
-
-                if (! Manager::dependenciesExist($identities, true)) {
-                    Manager::discard($notification, [$id]);
+            try {
+                $this->link($notification, $identities);
+            } catch (QueryException $e) {
+                // Outside a caller's transaction, MariaDB's error 1020 (see
+                // link()) is retried once with a fresh snapshot; the links are
+                // inserted again, idempotently. Inside one, the snapshot and
+                // the transaction were the caller's, so the error is rethrown.
+                if (! $outsideTransaction || ! self::recordChangedSinceRead($e)) {
+                    throw $e;
                 }
-            });
+
+                $this->link($notification, $identities);
+            }
         } catch (Throwable $e) {
             Manager::discardNotification($notification);
 
             throw $e;
         }
+    }
+
+    /**
+     * Insert the links, then read the dependency rows for update: a
+     * dependency that is already gone deletes the notification.
+     *
+     * MariaDB 11.6+ with innodb_snapshot_isolation refuses a locking read of
+     * a row changed after the transaction's snapshot (error 1020, "Record has
+     * changed since last read") and rolls back the whole transaction, a
+     * caller's included. Laravel would then try to roll back to a savepoint
+     * that no longer exists and hide the error, so the connection is rolled
+     * back to level 0, matching the database, and the error is rethrown.
+     *
+     * @param  array<string, Identity>  $identities
+     */
+    private function link(Model $notification, array $identities): void
+    {
+        $connection = $notification->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $id = Manager::idOf($notification);
+
+            $this->insert($notification, $id, $identities);
+
+            if (! Manager::dependenciesExist($identities, true)) {
+                Manager::discard($notification, [$id]);
+            }
+        } catch (Throwable $e) {
+            $connection->rollBack($e instanceof QueryException && self::recordChangedSinceRead($e) ? 0 : null);
+
+            throw $e;
+        }
+
+        $connection->commit();
+    }
+
+    /**
+     * MariaDB's "Record has changed since last read" (error 1020), from the
+     * driver's error code only: the exception message also carries the
+     * query's bindings, which are application data.
+     */
+    private static function recordChangedSinceRead(QueryException $e): bool
+    {
+        $previous = $e->getPrevious();
+
+        return $previous instanceof PDOException
+            && is_array($previous->errorInfo)
+            && ($previous->errorInfo[1] ?? null) === 1020;
     }
 
     /**
