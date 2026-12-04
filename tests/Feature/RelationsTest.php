@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Notifications\DatabaseNotification;
 use Pharaonic\Laravel\NotificationDependencies\Concerns\HasDependentNotifications;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;

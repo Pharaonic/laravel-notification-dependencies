@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Schema;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;
+use Pharaonic\Laravel\NotificationDependencies\Support\MessageTranslator;
 
 /**
  * One row per stored database notification and model it depends on.
@@ -14,28 +17,24 @@ class CreatePharaonicNotificationDependenciesTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         $name = (new NotificationDependency)->getTable();
         $notifications = (new DatabaseNotification)->getTable();
 
         if (! Schema::hasTable($notifications)) {
-            throw new RuntimeException(sprintf(
-                'pharaonic/laravel-notification-dependencies needs the [%s] table first. '
-                .'Run "php artisan notifications:table" and "php artisan migrate", then migrate again.',
-                $notifications
-            ));
+            throw new RuntimeException(MessageTranslator::get('notifications_table_missing', ['notifications' => $notifications]));
         }
 
         if (Schema::hasTable($name)) {
-            throw new RuntimeException(sprintf(
-                'The [%s] table already exists, so pharaonic/laravel-notification-dependencies cannot create it. '
-                .'Set pharaonic.notification-dependencies.table to another name, or move the existing table out of the way.',
-                $name
-            ));
+            // Created by this migration when it ran from the package, before
+            // the application published it under a later name.
+            if (Schema::hasColumns($name, ['notification_id', 'dependable_type', 'dependable_id'])) {
+                return;
+            }
+
+            throw new RuntimeException(MessageTranslator::get('table_exists', ['table' => $name]));
         }
 
         Schema::create($name, function (Blueprint $table) use ($name, $notifications) {
@@ -59,10 +58,8 @@ class CreatePharaonicNotificationDependenciesTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists((new NotificationDependency)->getTable());
     }
