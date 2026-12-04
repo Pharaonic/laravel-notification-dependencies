@@ -19,13 +19,13 @@ breadcrumbs:
 card:
   topic: database
   icon: paper-clip
-  tags: notifications database-notifications eloquent dependencies cleanup delete soft-deletes queue
+  tags: notifications database-notifications eloquent dependencies cleanup delete soft-deletes queue ai-ready laravel-boost
   description: Attach Laravel database notifications to Eloquent models and delete them automatically as soon as any of those models is deleted.
 
 seo:
   title: "{package.fullName} - Auto-Delete Database Notifications"
   description: "{package.name} is a Laravel package that attaches database notifications to Eloquent models and deletes them when any of those models is deleted. {package.downloadsShort}+ downloads, {package.license} licensed."
-  keywords: laravel notifications, database notifications, delete notifications, eloquent, notification cleanup, laravel package
+  keywords: laravel notifications, database notifications, delete notifications, eloquent, notification cleanup, laravel package, laravel boost, ai ready
   author: Pharaonic
   images:
     - "{package.cover}"
