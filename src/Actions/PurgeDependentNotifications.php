@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\NotificationDependencies\Actions;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
+use Pharaonic\Laravel\NotificationDependencies\Events\DependentNotificationsDeleted;
+use Pharaonic\Laravel\NotificationDependencies\Support\EventSwitch;
 use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesManager as Manager;
 
 /**
  * Deletes every database notification that depends on a deleted model:
  * one indexed lookup, then set-based deletes in batches, without loading
- * any notification.
+ * any notification. Dispatches DependentNotificationsDeleted once, after the
+ * outermost transaction on the notifications connection commits.
  *
  * @internal
  */
@@ -29,6 +33,7 @@ final class PurgeDependentNotifications
         }
 
         $notification = Manager::notificationModel();
+        $deleted = [];
 
         do {
             $found = Manager::constrain(Manager::table($notification), $identity)
@@ -44,12 +49,20 @@ final class PurgeDependentNotifications
             }
 
             if ($ids === []) {
-                return;
+                break;
             }
 
             $notification->getConnection()->transaction(function () use ($notification, $ids) {
                 Manager::discard($notification, $ids);
             });
+
+            array_push($deleted, ...$ids);
         } while (count($found) === Manager::BATCH_SIZE);
+
+        if ($deleted !== [] && EventSwitch::enabled()) {
+            Manager::transactions()->afterCommit($notification->getConnection(), function () use ($model, $deleted) {
+                Event::dispatch(new DependentNotificationsDeleted($model, $deleted));
+            });
+        }
     }
 }

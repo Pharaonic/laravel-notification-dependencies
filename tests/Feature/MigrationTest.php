@@ -81,6 +81,7 @@ class MigrationTest extends TestCase
             $this->fail('The migration ran without a notifications table.');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('php artisan notifications:table', $e->getMessage());
+            $this->assertStringContainsString('php artisan vendor:publish --tag=notification-dependencies-migrations', $e->getMessage());
         }
 
         $this->assertFalse(Schema::hasTable($this->dependencyTable()));
@@ -89,6 +90,20 @@ class MigrationTest extends TestCase
         $kernel->call('migrate', ['--force' => true]);
 
         $this->assertTrue(Schema::hasTable($this->dependencyTable()));
+    }
+
+    public function test_migrating_again_over_the_table_it_created_leaves_it_in_place(): void
+    {
+        $id = $this->storeNotification();
+        DB::table($this->dependencyTable())->insert($this->link($id));
+
+        // An application that ran the migration from the package, then
+        // publishes it, runs it again under a new name.
+        DB::table('migrations')->delete();
+
+        $this->app->make(Kernel::class)->call('migrate', ['--force' => true]);
+
+        $this->assertSame(1, $this->dependencyCount());
     }
 
     public function test_migrating_over_an_existing_table_fails(): void
