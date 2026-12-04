@@ -22,7 +22,12 @@ use Pharaonic\Laravel\NotificationDependencies\Tests\TestCase;
  */
 class RecordChangedTest extends TestCase
 {
-    public function test_outside_a_transaction_the_link_is_retried_once(): void
+    /**
+     * How many locked reads failLockedChecks() failed.
+     */
+    private int $failedChecks = 0;
+
+    public function test_outside_a_transaction_the_link_is_retried(): void
     {
         $this->failLockedChecks(1);
 
@@ -30,19 +35,32 @@ class RecordChangedTest extends TestCase
 
         $this->assertSame(1, $this->notificationCount());
         $this->assertSame(1, $this->dependencyCount());
+        $this->assertSame(1, $this->failedChecks);
     }
 
-    public function test_a_second_failure_is_rethrown_and_removes_the_notification(): void
+    public function test_the_link_succeeds_on_its_fifth_run(): void
     {
-        $this->failLockedChecks(2);
+        $this->failLockedChecks(4);
+
+        User::create()->notify((new DependentNotification)->dependsOn(Order::create()));
+
+        $this->assertSame(1, $this->notificationCount());
+        $this->assertSame(1, $this->dependencyCount());
+        $this->assertSame(4, $this->failedChecks);
+    }
+
+    public function test_a_fifth_failure_is_rethrown_and_removes_the_notification(): void
+    {
+        $this->failLockedChecks(6);
 
         try {
             User::create()->notify((new DependentNotification)->dependsOn(Order::create()));
-            $this->fail('The second failure was swallowed.');
+            $this->fail('The fifth failure was swallowed.');
         } catch (QueryException $e) {
             $this->assertSame(1020, $this->driverCode($e));
         }
 
+        $this->assertSame(5, $this->failedChecks, 'Five runs share one budget.');
         $this->assertSame(0, DB::transactionLevel());
         $this->assertSame(0, $this->notificationCount());
         $this->assertSame(0, $this->dependencyCount());
@@ -151,6 +169,7 @@ class RecordChangedTest extends TestCase
 
             if ($linked && $times > 0 && Str::startsWith($sql, 'select') && Str::contains($sql, 'orders')) {
                 $times--;
+                $this->failedChecks++;
                 $linked = false;
 
                 throw $this->queryException($query, ['HY000', 1020, 'Record has changed since last read in table \'orders\'']);
