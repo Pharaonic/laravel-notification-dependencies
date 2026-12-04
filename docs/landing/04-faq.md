@@ -12,7 +12,7 @@ subtitle: "Quick answers about installing and using {package.name}."
 
 ## How do I install {package.name}?
 
-Run `composer require {package.composer}` in your project's root directory, then `php artisan migrate`. Your application needs Laravel's `notifications` table first (`php artisan notifications:table`).
+Run `composer require {package.composer}` in your project's root directory, then `php artisan vendor:publish --tag=notification-dependencies-migrations` and `php artisan migrate`. Your application needs Laravel's `notifications` table first (`php artisan notifications:table`).
 
 ## What does {package.name} require?
 
