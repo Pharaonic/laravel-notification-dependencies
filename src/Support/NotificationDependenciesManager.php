@@ -48,7 +48,7 @@ final class NotificationDependenciesManager
      *
      * @var array<class-string, array<mixed>>
      */
-    private static $traits = [];
+    private static array $traits = [];
 
     /**
      * The identity of a saved model a notification depends on.
