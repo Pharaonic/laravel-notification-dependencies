@@ -1,5 +1,14 @@
 ## Upgrade Guide
 
+### From 12.2 to 12.3
+
+12.3 is backward compatible: no code change is required.
+
+- **New option names.** `cleanup_on_soft_delete` replaces `delete_on_soft_delete`, with the same default (`true`). The former name still works, and wins while your published config sets it; rename the key when convenient. See [Configuration](#configuration).
+- **`cleanup_on_force_delete`** (default `true`) lets permanent deletes keep the notifications.
+- **Tests with `RefreshDatabase`.** `DependentNotificationsDeleted` is now dispatched inside tests that use `RefreshDatabase`, as if the test's own outermost transaction were the outermost one.
+- **MariaDB.** Outside a transaction, a send that meets error 1020 is now tried up to five times, with a short pause, instead of twice.
+
 ### From 12.1 to 12.2
 
 12.2 is backward compatible: no code change is required.

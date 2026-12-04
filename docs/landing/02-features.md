@@ -23,4 +23,7 @@ items:
   - icon: search
     title: Queryable Relation
     text: Load, count, and filter `dependentNotifications` like any Eloquent relation.
+  - icon: bot
+    title: AI Ready
+    text: "Ships a Laravel Boost guideline and a `notification-dependencies-development` skill, so `php artisan boost:install` teaches Claude Code, Cursor, Codex or Copilot the whole API."
 ---

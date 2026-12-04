@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here.
 
+## 12.3.0 - Unreleased
+
+### Added
+
+- Laravel Boost resources: a `resources/boost/guidelines/core.blade.php` guideline and a `notification-dependencies-development` skill, installed into your coding agent by `php artisan boost:install`. Boost 2 (Laravel 12.41.1+) installs both; Boost 1 installs the guideline only.
+- `cleanup_on_soft_delete` (default `true`) and `cleanup_on_force_delete` (default `true`). The first is the new name of `delete_on_soft_delete`; the second lets a permanent delete (`forceDelete()`, or `delete()` without `SoftDeletes`) keep the notifications. Soft-delete cleanup stays on by default: the package exists to remove notifications about records that are gone.
+
+### Fixed
+
+- In tests that use `RefreshDatabase`, `DependentNotificationsDeleted` was never dispatched, because the test transaction counted as the outermost one and never commits. It no longer counts, so `Event::fake()` sees the event.
+
+### Changed
+
+- On MariaDB 11.6+ with `innodb_snapshot_isolation`, linking outside a transaction retries error 1020 up to five runs in all, with a short jittered pause, instead of once.
+- The internal relation behind `dependentNotifications()` declares its return types.
+- The documentation describes how `dependable_id` compares string keys (case-insensitive on the MySQL and MariaDB default collations).
+
+### Compatibility
+
+- Laravel 12.0+ on PHP 8.2 to 8.5. No breaking change: `delete_on_soft_delete` still works and wins while a published config sets it, and every default stays the same.
+
 ## 12.2.0 - 2026-12-04
 
 ### Added
