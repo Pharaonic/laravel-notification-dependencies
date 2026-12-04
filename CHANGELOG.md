@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Supports PHP 8.6.
 - Laravel Boost resources: a `resources/boost/guidelines/core.blade.php` guideline and a `notification-dependencies-development` skill, installed into your coding agent by `php artisan boost:install`. Boost 2 installs both.
 - `cleanup_on_soft_delete` (default `true`) and `cleanup_on_force_delete` (default `true`). The first is the new name of `delete_on_soft_delete`; the second lets a permanent delete (`forceDelete()`, or `delete()` without `SoftDeletes`) keep the notifications. Soft-delete cleanup stays on by default: the package exists to remove notifications about records that are gone.
 
@@ -21,7 +22,7 @@ All notable changes to this project are documented here.
 
 ### Compatibility
 
-- Laravel 13.0+ on PHP 8.3 to 8.5. No breaking change: `delete_on_soft_delete` still works and wins while a published config sets it, and every default stays the same.
+- Laravel 13.0+ on PHP 8.3 to 8.6. No breaking change: `delete_on_soft_delete` still works and wins while a published config sets it, and every default stays the same.
 
 ## 13.2.0 - 2026-12-04
 
