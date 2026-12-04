@@ -46,14 +46,32 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Delete on soft delete
+    | Cleanup on soft delete
     |--------------------------------------------------------------------------
     |
     | When true, soft deleting a dependency deletes its database
-    | notifications. When false, they are deleted only when the dependency
-    | is force deleted.
+    | notifications, and restoring it does not bring them back. When false,
+    | they stay, and a soft-deleted dependency still counts as existing.
+    | Unlike most Pharaonic packages, the default is true: this package
+    | exists to remove notifications about models that are gone.
+    |
+    | The former name, delete_on_soft_delete, is still read: when a config
+    | published before this option existed sets it, its value is used.
     |
     */
 
-    'delete_on_soft_delete' => true,
+    'cleanup_on_soft_delete' => true,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cleanup on force delete
+    |--------------------------------------------------------------------------
+    |
+    | When true, permanently deleting a dependency (forceDelete(), or
+    | delete() on a model without SoftDeletes) deletes its database
+    | notifications. When false, they are kept.
+    |
+    */
+
+    'cleanup_on_force_delete' => true,
 ];
