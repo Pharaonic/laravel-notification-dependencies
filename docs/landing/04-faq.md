@@ -28,7 +28,7 @@ Yes. `dependsOn()` keeps only each model's type and key, so a queued notificatio
 
 ## What happens on a soft delete?
 
-By default, soft deleting a dependency deletes its notifications. Set `delete_on_soft_delete` to `false` to keep them until the model is force deleted.
+By default, soft deleting a dependency deletes its notifications: the package exists to remove notifications about records that are gone. Set `cleanup_on_soft_delete` to `false` to keep them until the model is force deleted, and `cleanup_on_force_delete` to `false` to keep them even then.
 
 ## Do I have to add a trait to every model?
 

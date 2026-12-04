@@ -20,7 +20,7 @@ Every public name of the package. Classes in `Support`, `Actions`, `Listeners`, 
 | `dependentNotifications()` | `MorphToMany` | The stored `DatabaseNotification` rows that depend on the model. |
 | `withoutDependentNotificationEvents(callable $callback)` (static) | `mixed` | Runs the callback without dispatching `DependentNotificationsDeleted`, on any model, and returns its result. |
 
-Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `false`) deletes those notifications.
+Deleting the model deletes those notifications: soft deleting it unless `cleanup_on_soft_delete` is `false`, permanently deleting it unless `cleanup_on_force_delete` is `false`.
 
 ### NotificationDependency
 
@@ -50,7 +50,9 @@ Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `fals
 | `pharaonic.notification-dependencies.table` | `notification_dependencies` |
 | `pharaonic.notification-dependencies.events` | `true` |
 | `pharaonic.notification-dependencies.all_models` | `false` |
-| `pharaonic.notification-dependencies.delete_on_soft_delete` | `true` |
+| `pharaonic.notification-dependencies.cleanup_on_soft_delete` | `true` |
+| `pharaonic.notification-dependencies.cleanup_on_force_delete` | `true` |
+| `pharaonic.notification-dependencies.delete_on_soft_delete` | not set; the former name of `cleanup_on_soft_delete`, used while a config sets it |
 
 ### Publish Tags
 
