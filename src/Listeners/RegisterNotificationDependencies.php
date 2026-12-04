@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Events\NotificationSent;
 use Pharaonic\Laravel\NotificationDependencies\Concerns\HasDependencies;
+use Pharaonic\Laravel\NotificationDependencies\Support\MessageTranslator;
 use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesManager;
 use RuntimeException;
 use Throwable;
@@ -49,10 +50,9 @@ final class RegisterNotificationDependencies
         }
 
         if (! $this->isStoredNotification($stored)) {
-            throw new RuntimeException(sprintf(
-                'The database channel did not return the stored notification for [%s], so its dependencies cannot be linked to it.',
-                get_class($notification)
-            ));
+            throw new RuntimeException(MessageTranslator::get('stored_notification_missing', [
+                'notification' => get_class($notification),
+            ]));
         }
 
         NotificationDependenciesManager::link($stored, $identities);
