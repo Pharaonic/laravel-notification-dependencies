@@ -18,6 +18,7 @@ Every public name of the package. Classes in `Support`, `Actions`, `Listeners`, 
 | Method | Returns | Description |
 | --- | --- | --- |
 | `dependentNotifications()` | `MorphToMany` | The stored `DatabaseNotification` rows that depend on the model. |
+| `withoutDependentNotificationEvents(callable $callback)` (static) | `mixed` | Runs the callback without dispatching `DependentNotificationsDeleted`, on any model, and returns its result. |
 
 Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `false`) deletes those notifications.
 
@@ -33,11 +34,21 @@ Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `fals
 | `DEFAULT_TABLE` | constant | `notification_dependencies`, used when `table` is not set. |
 | `notification_id`, `dependable_type`, `dependable_id` | columns | See [NotificationDependency Model](#notification-dependency-model). |
 
+### DependentNotificationsDeleted
+
+`Pharaonic\Laravel\NotificationDependencies\Events\DependentNotificationsDeleted`, dispatched after the commit when deleting a dependency deleted its notifications. See [Events](#events).
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `dependency` | `Model` | The deleted model. |
+| `notificationIds` | `array<int, string>` | The ids of the deleted notifications. |
+
 ### Configuration Keys
 
 | Key | Default |
 | --- | --- |
 | `pharaonic.notification-dependencies.table` | `notification_dependencies` |
+| `pharaonic.notification-dependencies.events` | `true` |
 | `pharaonic.notification-dependencies.all_models` | `false` |
 | `pharaonic.notification-dependencies.delete_on_soft_delete` | `true` |
 
@@ -46,11 +57,13 @@ Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `fals
 | Tag | Publishes |
 | --- | --- |
 | `notification-dependencies-config` | `config/pharaonic/notification-dependencies.php` |
-| `notification-dependencies-migrations` | The migration, to `database/migrations` |
-| `laravel-notification-dependencies` | This package's configuration and migration |
+| `notification-dependencies-migrations` | The migration, to `database/migrations` under the current date (publishing again keeps an existing copy) |
+| `notification-dependencies-translations` | The language files, to `resources/lang/vendor/notification-dependencies` |
+| `laravel-notification-dependencies` | This package's configuration, migration and language files |
 | `pharaonic-config` | The configuration, shared tag with other Pharaonic packages |
 | `pharaonic-migrations` | The migration, shared tag with other Pharaonic packages |
-| `pharaonic` | Configuration and migration, shared tag with other Pharaonic packages |
+| `pharaonic-translations` | The language files, shared tag with other Pharaonic packages |
+| `pharaonic` | Configuration, migration and language files, shared tag with other Pharaonic packages |
 
 ### Exceptions
 
@@ -60,4 +73,7 @@ Deleting the model (or soft deleting it, unless `delete_on_soft_delete` is `fals
 | `InvalidArgumentException` | `dependencies()` returns something other than an array of Eloquent models. |
 | `InvalidArgumentException` | The notification was stored on another connection than the default one of `DatabaseNotification`. |
 | `RuntimeException` | The database channel didn't return the stored notification, so it can't be linked. |
-| `RuntimeException` | The migration runs without the `notifications` table, or over an existing dependency table. |
+| `RuntimeException` | The migration runs without the `notifications` table, or over another table with the dependency table's name. |
+| `Illuminate\Database\QueryException` | On MariaDB 11.6+ with `innodb_snapshot_isolation`, a dependency changed after the caller's transaction read it (error 1020). The transaction is closed. |
+
+Messages are translated: see [Translations](#translations).
