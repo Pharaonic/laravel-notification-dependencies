@@ -44,7 +44,11 @@ Order::where('status', 'cancelled')->get()->each->delete();
 
 ### Notifications stay after a soft delete
 
-`delete_on_soft_delete` is `false`, so only `forceDelete()` removes them. Set it to `true` if a soft delete should count.
+`cleanup_on_soft_delete` is `false` (or a published config still sets the former `delete_on_soft_delete` to `false`, which wins), so only a permanent delete removes them. Set it to `true` if a soft delete should count.
+
+### Notifications stay after a force delete
+
+`cleanup_on_force_delete` is `false`, so permanent deletes keep them. Set it to `true` to delete them.
 
 ### Notifications stay after adding a morph map
 
@@ -52,7 +56,7 @@ Links store the morph type at the moment the notification is sent. When you add 
 
 ### The notification is never sent
 
-One of its dependencies no longer existed when the notification was sent, so no channel sent it. This happens with queued notifications whose dependency was deleted while the job waited, with dependencies deleted without a model event (a query builder delete, for example), and with dependencies that are already soft deleted while `delete_on_soft_delete` is `true`.
+One of its dependencies no longer existed when the notification was sent, so no channel sent it. This happens with queued notifications whose dependency was deleted while the job waited, with dependencies deleted without a model event (a query builder delete, for example), and with dependencies that are already soft deleted while `cleanup_on_soft_delete` is `true`.
 
 ### The notification disappears right after it is sent
 
