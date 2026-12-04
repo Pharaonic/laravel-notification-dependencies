@@ -16,11 +16,13 @@ Laravel's database channel stores the notification and returns the row, then dis
 
 Because the links are inserted before the lock, a deletion at the same moment either commits first, so the check sees the dependency gone, or waits for the links to commit, so its cleanup sees them. The check is a plain table query, so a global scope (a tenant or visibility scope) can't make an existing dependency look deleted.
 
+MariaDB 11.6+ with `innodb_snapshot_isolation` (on by default from 11.8) refuses the locked read when a dependency changed after the transaction's snapshot (error 1020, "Record has changed since last read") and rolls back the whole transaction. Outside a transaction of yours, the package links again once with a fresh snapshot. Inside one, the snapshot was yours, so the error is rethrown and the connection's transaction level is reset to 0 to match the database. The error is recognised from the driver's error code, never from the message, which also carries your data.
+
 When linking fails for any other reason, the notification and its links are deleted and the exception is rethrown, so a notification is never left with incomplete links.
 
 ### Deleting
 
-Deleting a model with `HasDependentNotifications` (or any model, with `all_models`) runs one indexed lookup on `(dependable_type, dependable_id)`. When notifications depend on it, they are deleted with set-based queries in batches of 500 ids, without loading them. The links are deleted explicitly and through the foreign key.
+Deleting a model with `HasDependentNotifications` (or any model, with `all_models`) runs one indexed lookup on `(dependable_type, dependable_id)`. When notifications depend on it, they are deleted with set-based queries in batches of 500 ids, without loading them. The links are deleted explicitly and through the foreign key. Then `DependentNotificationsDeleted` is dispatched once, after the outermost transaction commits (see [Events](#events)).
 
 ### Why a Separate Table
 
