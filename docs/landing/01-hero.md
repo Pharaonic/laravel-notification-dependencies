@@ -9,6 +9,8 @@ badges:
     color: purple
   - label: "{package.downloadsShort}+ downloads"
     color: blue
+  - label: AI Ready · Laravel Boost
+    color: violet
 eyebrow: "{package.name}"
 title: No more notifications
 highlight: about deleted things
@@ -27,4 +29,4 @@ labels:
   copied: Copied!
 ---
 
-{package.name} ties each Laravel database notification to the Eloquent models it is about. Delete the order, the comment, or the friend request, and every notification that depends on it is deleted with it, for every recipient, without a cleanup job.
+{package.name} ties each Laravel database notification to the Eloquent models it is about. Delete the order, the comment, or the friend request, and every notification that depends on it is deleted with it, for every recipient, without a cleanup job. It is AI ready: `php artisan boost:install` teaches your coding agent the whole package through Laravel Boost.
