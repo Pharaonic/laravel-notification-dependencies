@@ -15,7 +15,8 @@ test('the configuration is merged', function () {
         'table' => 'notification_dependencies',
         'events' => true,
         'all_models' => false,
-        'delete_on_soft_delete' => true,
+        'cleanup_on_soft_delete' => true,
+        'cleanup_on_force_delete' => true,
     ], config('pharaonic.notification-dependencies'));
 });
 

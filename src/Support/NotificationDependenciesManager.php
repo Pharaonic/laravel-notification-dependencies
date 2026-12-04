@@ -290,9 +290,36 @@ final class NotificationDependenciesManager
         return in_array($trait, self::$traits[$class], true);
     }
 
+    /**
+     * Whether a soft delete deletes the dependent notifications, and a
+     * soft-deleted dependency counts as gone: cleanup_on_soft_delete, or the
+     * former delete_on_soft_delete when a config still sets it.
+     */
     public static function deletesOnSoftDelete(): bool
     {
-        return (bool) Config::get('pharaonic.notification-dependencies.delete_on_soft_delete', true);
+        $legacy = Config::get('pharaonic.notification-dependencies.delete_on_soft_delete');
+
+        if ($legacy !== null) {
+            return (bool) $legacy;
+        }
+
+        return (bool) Config::get('pharaonic.notification-dependencies.cleanup_on_soft_delete', true);
+    }
+
+    /**
+     * Whether a permanent delete deletes the dependent notifications.
+     */
+    public static function deletesOnForceDelete(): bool
+    {
+        return (bool) Config::get('pharaonic.notification-dependencies.cleanup_on_force_delete', true);
+    }
+
+    /**
+     * Whether this deletion of the model deletes its dependent notifications.
+     */
+    public static function cleansUpAfter(Model $model): bool
+    {
+        return self::isSoftDelete($model) ? self::deletesOnSoftDelete() : self::deletesOnForceDelete();
     }
 
     public static function isSoftDelete(Model $model): bool
