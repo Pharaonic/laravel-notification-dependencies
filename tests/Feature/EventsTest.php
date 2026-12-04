@@ -39,7 +39,7 @@ test('nothing is dispatched when no notification depended on the model', functio
 });
 
 test('a kept soft deleted dependency dispatches on force delete', function () {
-    config(['pharaonic.notification-dependencies.delete_on_soft_delete' => false]);
+    config(['pharaonic.notification-dependencies.cleanup_on_soft_delete' => false]);
     $order = SoftOrder::create();
     User::create()->notify((new DependentNotification)->dependsOn($order));
 
@@ -48,6 +48,15 @@ test('a kept soft deleted dependency dispatches on force delete', function () {
 
     $order->forceDelete();
     Event::assertDispatchedTimes(DependentNotificationsDeleted::class, 1);
+});
+
+test('a kept permanent delete dispatches nothing', function () {
+    config(['pharaonic.notification-dependencies.cleanup_on_force_delete' => false]);
+    $order = orderWithNotifications(1);
+
+    $order->delete();
+
+    Event::assertNotDispatched(DependentNotificationsDeleted::class);
 });
 
 test('models without the trait dispatch with all_models', function () {

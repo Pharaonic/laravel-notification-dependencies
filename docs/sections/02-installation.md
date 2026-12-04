@@ -4,7 +4,7 @@ The package links rows of Laravel's own `notifications` table, so that table has
 
 ### Requirements
 
-- PHP 8.3, 8.4 or 8.5
+- PHP 8.3, 8.4, 8.5 or 8.6
 - Laravel 13 on the 13.x line
 - The `notifications` table of Laravel's database channel
 

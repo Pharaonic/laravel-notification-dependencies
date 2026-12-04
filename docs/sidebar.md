@@ -10,6 +10,7 @@
   - [Queued Notifications](#queued-notifications)
   - [Events](#events)
   - [Translations](#translations)
+  - [AI Ready](#ai-ready)
 - API Reference
   - [NotificationDependency Model](#notification-dependency-model)
   - [API Reference](#api-reference)

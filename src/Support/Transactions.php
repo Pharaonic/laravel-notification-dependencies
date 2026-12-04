@@ -21,6 +21,12 @@ use Illuminate\Database\Events\TransactionRolledBack;
  * an entry above the level a transaction ends at is treated as rolled back
  * before anything else runs: it never reaches a later, unrelated commit.
  *
+ * A transaction opened without a TransactionBeginning event does not count:
+ * RefreshDatabase opens its test transaction that way and never commits it.
+ * The lowest transactions that began unannounced are treated as outside any
+ * transaction, so an application's tests see the callbacks run when their
+ * own outermost transaction commits, or at once.
+ *
  * @internal
  */
 final class Transactions
@@ -31,12 +37,23 @@ final class Transactions
     private array $pending = [];
 
     /**
+     * The levels whose transaction began with a TransactionBeginning event.
+     *
+     * @var array<string, array<int, true>>
+     */
+    private array $announced = [];
+
+    /**
      * Run the callback after the transaction commits, or now when none is open.
      */
     public function afterCommit(ConnectionInterface $connection, Closure $callback): void
     {
-        if ($connection->transactionLevel() === 0) {
-            $this->discardAbove(self::name($connection), 0);
+        $name = self::name($connection);
+        $level = $connection->transactionLevel();
+        $this->forgetAbove($name, $level);
+
+        if ($level <= $this->outside($name, $level)) {
+            $this->discardAbove($name, $level);
             $callback();
 
             return;
@@ -50,7 +67,12 @@ final class Transactions
      */
     public function began(TransactionBeginning $event): void
     {
-        $this->discardAbove((string) $event->connectionName, $event->connection->transactionLevel() - 1);
+        $name = (string) $event->connectionName;
+        $level = $event->connection->transactionLevel();
+
+        $this->discardAbove($name, $level - 1);
+        $this->forgetAbove($name, $level - 1);
+        $this->announced[$name][$level] = true;
     }
 
     public function committed(TransactionCommitted $event): void
@@ -60,12 +82,13 @@ final class Transactions
 
         // The transaction that committed was at $level + 1; anything above it ended unnoticed.
         $this->discardAbove($name, $level + 1);
+        $this->forgetAbove($name, $level);
 
         if (! isset($this->pending[$name])) {
             return;
         }
 
-        if ($level > 0) {
+        if ($level > $this->outside($name, $level)) {
             foreach ($this->pending[$name] as $index => $entry) {
                 $this->pending[$name][$index]['level'] = min($entry['level'], $level);
             }
@@ -85,6 +108,7 @@ final class Transactions
     {
         $name = (string) $event->connectionName;
         $level = $event->connection->transactionLevel();
+        $this->forgetAbove($name, $level);
 
         if (! isset($this->pending[$name])) {
             return;
@@ -114,6 +138,42 @@ final class Transactions
             unset($this->pending[$name]);
         } else {
             $this->pending[$name] = $kept;
+        }
+    }
+
+    /**
+     * The level that counts as outside any transaction: how many of the
+     * lowest open levels began without an event, such as a test's
+     * RefreshDatabase transaction.
+     */
+    private function outside(string $name, int $level): int
+    {
+        $outside = 0;
+
+        while ($outside < $level && ! isset($this->announced[$name][$outside + 1])) {
+            $outside++;
+        }
+
+        return $outside;
+    }
+
+    /**
+     * Forget the announced levels above a level: their transaction ended.
+     */
+    private function forgetAbove(string $name, int $level): void
+    {
+        if (! isset($this->announced[$name])) {
+            return;
+        }
+
+        foreach (array_keys($this->announced[$name]) as $announced) {
+            if ($announced > $level) {
+                unset($this->announced[$name][$announced]);
+            }
+        }
+
+        if ($this->announced[$name] === []) {
+            unset($this->announced[$name]);
         }
     }
 
