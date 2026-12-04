@@ -6,6 +6,8 @@ The defaults work without publishing anything. After `vendor:publish --tag=notif
 return [
     'table' => 'notification_dependencies',
 
+    'events' => true,
+
     'all_models' => false,
 
     'delete_on_soft_delete' => true,
@@ -17,12 +19,17 @@ return [
 | Key | Default | Description |
 | --- | --- | --- |
 | `table` | `notification_dependencies` | The dependency table the migration creates and every query uses. |
+| `events` | `true` | When `true`, deleting a dependency's notifications dispatches `DependentNotificationsDeleted` after the commit. |
 | `all_models` | `false` | When `true`, any saved Eloquent model can be a dependency, without `HasDependentNotifications`. |
 | `delete_on_soft_delete` | `true` | When `true`, soft deleting a dependency deletes its notifications. When `false`, only `forceDelete()` does. |
 
 ### table
 
 The migration creates the table with this name, and `NotificationDependency` maps to it. Set it before migrating: changing it after the migration ran does not rename the existing table.
+
+### events
+
+Deleting a dependency's notifications dispatches `DependentNotificationsDeleted`, after the transaction commits. Set it to `false` to dispatch none, or suppress them for one call with `withoutDependentNotificationEvents()`. See [Events](#events).
 
 ### all_models
 

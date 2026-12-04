@@ -18,6 +18,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Events
+    |--------------------------------------------------------------------------
+    |
+    | Dispatch DependentNotificationsDeleted after the notifications of a
+    | deleted model are deleted and the transaction commits. Turn this off
+    | to dispatch none; Model::withoutDependentNotificationEvents()
+    | suppresses them for one call.
+    |
+    */
+
+    'events' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | All models
     |--------------------------------------------------------------------------
     |
