@@ -11,7 +11,8 @@ use Pharaonic\Laravel\NotificationDependencies\Support\EventSwitch;
 use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesManager as Manager;
 
 /**
- * Deletes every database notification that depends on a deleted model:
+ * Deletes every database notification that depends on a deleted model, when
+ * cleanup_on_soft_delete or cleanup_on_force_delete covers the deletion:
  * one indexed lookup, then set-based deletes in batches, without loading
  * any notification. Dispatches DependentNotificationsDeleted once, after the
  * outermost transaction on the notifications connection commits.
@@ -22,7 +23,7 @@ final class PurgeDependentNotifications
 {
     public function __invoke(Model $model): void
     {
-        if (Manager::isSoftDelete($model) && ! Manager::deletesOnSoftDelete()) {
+        if (! Manager::cleansUpAfter($model)) {
             return;
         }
 
