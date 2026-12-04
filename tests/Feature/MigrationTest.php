@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -66,6 +68,7 @@ test('migrating without the notifications table fails with instructions', functi
         $this->fail('The migration ran without a notifications table.');
     } catch (RuntimeException $e) {
         $this->assertStringContainsString('php artisan notifications:table', $e->getMessage());
+        $this->assertStringContainsString('php artisan vendor:publish --tag=notification-dependencies-migrations', $e->getMessage());
     }
 
     $this->assertFalse(Schema::hasTable($this->dependencyTable()));
@@ -74,6 +77,19 @@ test('migrating without the notifications table fails with instructions', functi
     $kernel->call('migrate', ['--force' => true]);
 
     $this->assertTrue(Schema::hasTable($this->dependencyTable()));
+});
+
+test('migrating again over the table it created leaves it in place', function () {
+    $id = storeMigrationNotification();
+    DB::table($this->dependencyTable())->insert(migrationLink($id));
+
+    // An application that ran the migration from the package, then
+    // publishes it, runs it again under a new name.
+    DB::table('migrations')->delete();
+
+    $this->app->make(Kernel::class)->call('migrate', ['--force' => true]);
+
+    $this->assertSame(1, $this->dependencyCount());
 });
 
 test('migrating over an existing table fails', function () {

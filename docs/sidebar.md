@@ -8,6 +8,8 @@
   - [Dependable Models](#dependable-models)
   - [Soft Deletes](#soft-deletes)
   - [Queued Notifications](#queued-notifications)
+  - [Events](#events)
+  - [Translations](#translations)
 - API Reference
   - [NotificationDependency Model](#notification-dependency-model)
   - [API Reference](#api-reference)
@@ -15,5 +17,7 @@
 - Examples
   - [Use Cases](#examples)
   - [Troubleshooting](#troubleshooting)
+- Upgrades
+  - [Upgrade Guide](#upgrade-guide)
 - Community
   - [Contributors](#contributors)
