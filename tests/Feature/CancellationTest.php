@@ -90,7 +90,7 @@ class CancellationTest extends TestCase
 
     public function test_a_soft_deleted_dependency_is_sent_when_soft_deletes_are_kept(): void
     {
-        config(['pharaonic.notification-dependencies.delete_on_soft_delete' => false]);
+        config(['pharaonic.notification-dependencies.cleanup_on_soft_delete' => false]);
 
         $user = User::create();
         $order = SoftOrder::create();
