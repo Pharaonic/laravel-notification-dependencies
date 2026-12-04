@@ -30,6 +30,11 @@ use Throwable;
 final class LinkDependencies
 {
     /**
+     * The most runs of link() when MariaDB keeps refusing the locked read.
+     */
+    private const ATTEMPTS = 5;
+
+    /**
      * @param  array<string, Identity>  $identities
      */
     public function __invoke(Model $notification, array $identities): void
@@ -51,18 +56,24 @@ final class LinkDependencies
         $outsideTransaction = $notification->getConnection()->transactionLevel() === 0;
 
         try {
-            try {
-                $this->link($notification, $identities);
-            } catch (QueryException $e) {
-                // Outside a caller's transaction, MariaDB's error 1020 (see
-                // link()) is retried once with a fresh snapshot; the links are
-                // inserted again, idempotently. Inside one, the snapshot and
-                // the transaction were the caller's, so the error is rethrown.
-                if (! $outsideTransaction || ! self::recordChangedSinceRead($e)) {
-                    throw $e;
-                }
+            for ($run = 1; ; $run++) {
+                try {
+                    $this->link($notification, $identities);
 
-                $this->link($notification, $identities);
+                    return;
+                } catch (QueryException $e) {
+                    // Outside a caller's transaction, MariaDB's error 1020 (see
+                    // link()) is retried with a fresh snapshot, up to ATTEMPTS
+                    // runs in all, after a short, growing, jittered pause so
+                    // racing writers stop colliding; the links are inserted
+                    // again, idempotently. Inside one, the snapshot and the
+                    // transaction were the caller's, so the error is rethrown.
+                    if (! $outsideTransaction || ! self::recordChangedSinceRead($e) || $run >= self::ATTEMPTS) {
+                        throw $e;
+                    }
+
+                    usleep(random_int(5000, 20000) * $run);
+                }
             }
         } catch (Throwable $e) {
             Manager::discardNotification($notification);

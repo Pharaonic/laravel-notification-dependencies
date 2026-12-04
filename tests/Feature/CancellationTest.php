@@ -76,7 +76,7 @@ test('a soft deleted dependency cancels every channel by default', function () {
 });
 
 test('a soft deleted dependency is sent when soft deletes are kept', function () {
-    config(['pharaonic.notification-dependencies.delete_on_soft_delete' => false]);
+    config(['pharaonic.notification-dependencies.cleanup_on_soft_delete' => false]);
 
     $user = User::create();
     $order = SoftOrder::create();

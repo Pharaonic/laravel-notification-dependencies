@@ -82,4 +82,6 @@ See [Queued Notifications](#queued-notifications).
 
 Anything else throws `InvalidArgumentException` with the reason, so a dependency can never be forgotten silently. `dependsOn()` throws right away; `dependencies()` throws when the notification is stored, and the stored row is deleted first.
 
-Models are identified by their morph type (morph map aliases included) and primary key. Integer, UUID, and ULID keys share the same table.
+Models are identified by their morph type (morph map aliases included) and primary key. Integer, UUID, and ULID keys share the same table: `dependable_id` is a string column, so an integer key is stored as its decimal string (`42` and `'42'` are the same dependency).
+
+String keys are compared with the collation of the `dependable_id` column, as your database defines it. With a case-insensitive collation, such as MySQL's and MariaDB's default `utf8mb4_unicode_ci`, keys that differ only in case or accents (`ABC` and `abc`) share their links, so deleting one model deletes the notifications of the other. PostgreSQL and SQLite compare them exactly. Give the column a binary or case-sensitive collation when your string keys can differ only in case.

@@ -10,7 +10,9 @@ return [
 
     'all_models' => false,
 
-    'delete_on_soft_delete' => true,
+    'cleanup_on_soft_delete' => true,
+
+    'cleanup_on_force_delete' => true,
 ];
 ```
 
@@ -21,7 +23,8 @@ return [
 | `table` | `notification_dependencies` | The dependency table the migration creates and every query uses. |
 | `events` | `true` | When `true`, deleting a dependency's notifications dispatches `DependentNotificationsDeleted` after the commit. |
 | `all_models` | `false` | When `true`, any saved Eloquent model can be a dependency, without `HasDependentNotifications`. |
-| `delete_on_soft_delete` | `true` | When `true`, soft deleting a dependency deletes its notifications. When `false`, only `forceDelete()` does. |
+| `cleanup_on_soft_delete` | `true` | When `true`, soft deleting a dependency deletes its notifications. When `false`, they stay until the model is permanently deleted. |
+| `cleanup_on_force_delete` | `true` | When `true`, permanently deleting a dependency (`forceDelete()`, or `delete()` without `SoftDeletes`) deletes its notifications. When `false`, they stay. |
 
 ### table
 
@@ -45,12 +48,28 @@ With `all_models` on, every Eloquent model deletion in the application runs one 
 
 The setting is read on every use, so changing it at runtime (in a test, for example) applies to `dependsOn()` and to deletions alike.
 
-### delete_on_soft_delete
+### cleanup_on_soft_delete
 
-By default, soft deleting a dependency deletes its notifications. Set it to `false` to keep them until the model is force deleted:
+By default, soft deleting a dependency deletes its notifications, and restoring it does not bring them back. Set it to `false` to keep them until the model is permanently deleted:
 
 ```php title="config/pharaonic/notification-dependencies.php"
-'delete_on_soft_delete' => false,
+'cleanup_on_soft_delete' => false,
 ```
 
+:::note Why the default is `true`
+Pharaonic packages usually keep related data on a soft delete. This package exists to remove notifications about records that are gone, so it deletes them on a soft delete by default, as it always has.
+:::
+
+`delete_on_soft_delete`, the former name of this option, still works: when your published config sets it, its value is used and `cleanup_on_soft_delete` is ignored. Rename the key to `cleanup_on_soft_delete` to use the new name.
+
 See [Soft Deletes](#soft-deletes) for the details.
+
+### cleanup_on_force_delete
+
+By default, permanently deleting a dependency deletes its notifications: `forceDelete()`, or `delete()` on a model without `SoftDeletes`. Set it to `false` to keep them, for example while you archive them yourself:
+
+```php title="config/pharaonic/notification-dependencies.php"
+'cleanup_on_force_delete' => false,
+```
+
+Kept notifications stay linked, so a later cleanup can still find them through `NotificationDependency::whereDependable()`. This option does not change sending: a notification whose dependency no longer exists is still not sent.

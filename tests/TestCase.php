@@ -6,6 +6,7 @@ namespace Pharaonic\Laravel\NotificationDependencies\Tests;
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;
@@ -19,7 +20,11 @@ abstract class TestCase extends Orchestra
         parent::setUp();
 
         Relation::$morphMap = [];
-        $this->freshDatabase();
+
+        // RefreshesTestDatabase prepares the database before its transaction.
+        if (! isset(class_uses_recursive(static::class)[RefreshDatabase::class])) {
+            $this->freshDatabase();
+        }
     }
 
     protected function tearDown(): void
