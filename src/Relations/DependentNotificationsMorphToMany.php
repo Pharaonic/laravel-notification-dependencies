@@ -53,7 +53,7 @@ final class DependentNotificationsMorphToMany extends MorphToMany
      *
      * @return $this
      */
-    protected function addWhereConstraints()
+    protected function addWhereConstraints(): static
     {
         $this->query->where(
             $this->getQualifiedForeignPivotKeyName(),
@@ -70,9 +70,8 @@ final class DependentNotificationsMorphToMany extends MorphToMany
      * Constrain eager loading to the parents' keys, as strings.
      *
      * @param  array<int, TDeclaringModel>  $models
-     * @return void
      */
-    public function addEagerConstraints(array $models)
+    public function addEagerConstraints(array $models): void
     {
         $keys = [];
 
@@ -96,7 +95,7 @@ final class DependentNotificationsMorphToMany extends MorphToMany
      * @param  mixed  $columns
      * @return Builder<DatabaseNotification>
      */
-    public function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])
+    public function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*']): Builder
     {
         $base = $query->getQuery();
         $grammar = $base->getGrammar();
