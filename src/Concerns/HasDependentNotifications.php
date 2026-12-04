@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;
 use Pharaonic\Laravel\NotificationDependencies\Relations\DependentNotificationsMorphToMany;
+use Pharaonic\Laravel\NotificationDependencies\Support\EventSwitch;
 use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesManager;
 
 /**
@@ -28,6 +29,21 @@ trait HasDependentNotifications
         static::deleted(function (Model $model) {
             NotificationDependenciesManager::purge($model);
         });
+    }
+
+    /**
+     * Run the callback without dispatching DependentNotificationsDeleted for
+     * the deletions it makes, on any model. Scopes nest, and the previous
+     * state comes back even when the callback throws.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutDependentNotificationEvents(callable $callback): mixed
+    {
+        return EventSwitch::suppress($callback);
     }
 
     /**
