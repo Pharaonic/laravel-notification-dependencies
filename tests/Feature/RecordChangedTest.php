@@ -18,25 +18,37 @@ use Pharaonic\Laravel\NotificationDependencies\Tests\Fixtures\Order;
 use Pharaonic\Laravel\NotificationDependencies\Tests\Fixtures\User;
 use Pharaonic\Laravel\NotificationDependencies\Tests\TestCase;
 
-test('outside a transaction the link is retried once', function () {
-    failLockedChecks(1);
+test('outside a transaction the link is retried', function () {
+    $checks = failLockedChecks(1);
 
     User::create()->notify((new DependentNotification)->dependsOn(Order::create()));
 
     $this->assertSame(1, $this->notificationCount());
     $this->assertSame(1, $this->dependencyCount());
+    $this->assertSame(1, $checks->failed);
 });
 
-test('a second failure is rethrown and removes the notification', function () {
-    failLockedChecks(2);
+test('the link succeeds on its fifth run', function () {
+    $checks = failLockedChecks(4);
+
+    User::create()->notify((new DependentNotification)->dependsOn(Order::create()));
+
+    $this->assertSame(1, $this->notificationCount());
+    $this->assertSame(1, $this->dependencyCount());
+    $this->assertSame(4, $checks->failed);
+});
+
+test('a fifth failure is rethrown and removes the notification', function () {
+    $checks = failLockedChecks(6);
 
     try {
         User::create()->notify((new DependentNotification)->dependsOn(Order::create()));
-        $this->fail('The second failure was swallowed.');
+        $this->fail('The fifth failure was swallowed.');
     } catch (QueryException $e) {
         $this->assertSame(1020, driverCode($e));
     }
 
+    $this->assertSame(5, $checks->failed, 'Five runs share one budget.');
     $this->assertSame(0, DB::transactionLevel());
     $this->assertSame(0, $this->notificationCount());
     $this->assertSame(0, $this->dependencyCount());
@@ -127,13 +139,16 @@ test('a real mariadb snapshot conflict closes the caller transaction', function 
 });
 
 /**
- * Fail the locked read of the dependency rows the next $times times.
+ * Fail the locked read of the dependency rows the next $times times. The
+ * returned object counts the failures.
  */
-function failLockedChecks(int $times): void
+function failLockedChecks(int $times): stdClass
 {
     $linked = false;
+    $checks = new stdClass;
+    $checks->failed = 0;
 
-    DB::listen(function (QueryExecuted $query) use (&$times, &$linked) {
+    DB::listen(function (QueryExecuted $query) use (&$times, &$linked, $checks) {
         $sql = strtolower($query->sql);
 
         if (Str::startsWith($sql, 'insert') && Str::contains($sql, dependencyTable())) {
@@ -142,11 +157,14 @@ function failLockedChecks(int $times): void
 
         if ($linked && $times > 0 && Str::startsWith($sql, 'select') && Str::contains($sql, 'orders')) {
             $times--;
+            $checks->failed++;
             $linked = false;
 
             throw driverQueryException($query, ['HY000', 1020, 'Record has changed since last read in table \'orders\'']);
         }
     });
+
+    return $checks;
 }
 
 /**
