@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Facades\Schema;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;
 use Pharaonic\Laravel\NotificationDependencies\Tests\Fixtures\Comment;
