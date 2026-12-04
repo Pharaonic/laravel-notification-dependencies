@@ -21,8 +21,9 @@ use Pharaonic\Laravel\NotificationDependencies\Support\NotificationDependenciesM
 trait HasDependentNotifications
 {
     /**
-     * Delete the dependent notifications when the model is deleted. A soft
-     * delete counts unless delete_on_soft_delete is false.
+     * Delete the dependent notifications when the model is deleted: a soft
+     * delete unless cleanup_on_soft_delete is false, a permanent delete
+     * unless cleanup_on_force_delete is false.
      */
     public static function bootHasDependentNotifications(): void
     {
