@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The stored database notifications that depended on a model were deleted
- * because the model was deleted (or soft deleted, while
- * delete_on_soft_delete is true).
+ * because the model was deleted: soft deleted while cleanup_on_soft_delete
+ * is true, or permanently deleted while cleanup_on_force_delete is true.
  *
  * Dispatched once per deleted model that had dependent notifications, after
  * the outermost transaction on the notifications connection commits, or at
