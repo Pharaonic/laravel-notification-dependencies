@@ -16,16 +16,23 @@ $user->notify((new OrderCommented)->dependsOn($comment));
 
 ### The migration fails with "needs the [notifications] table first"
 
-Laravel's `notifications` table doesn't exist yet. Create it, then migrate again:
+Laravel's `notifications` table didn't exist when the migration ran: it has no migration yet, or its migration is dated after this one. Create the `notifications` migration if you don't have one, publish this migration so it runs after it, and migrate:
 
 ```bash title="Terminal" no-line-numbers
 php artisan notifications:table
+php artisan vendor:publish --tag=notification-dependencies-migrations
 php artisan migrate
 ```
+
+If you published the migration before you created the `notifications` migration, delete the published `create_pharaonic_notification_dependencies_table` migration first, so it is published again under the current date.
 
 ### The migration fails with "table already exists"
 
 Another table already uses the name `notification_dependencies`. Publish the configuration, set `table` to another name, and migrate again.
+
+### "Record has changed since last read" (MariaDB error 1020)
+
+On MariaDB 11.6+ with `innodb_snapshot_isolation`, a dependency was changed by another connection after your transaction read it, and the notification was sent inside that transaction. MariaDB rolled back your whole transaction, the notification included, so the connection's transaction level is reset to 0 and the `QueryException` is rethrown. Retry the whole transaction. Outside a transaction, the package retries once by itself.
 
 ### Notifications stay after a bulk delete
 
