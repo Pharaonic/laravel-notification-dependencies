@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here.
 
+## 12.2.0 - Unreleased
+
+### Added
+
+- `DependentNotificationsDeleted`, dispatched once per deleted model whose notifications were deleted, after the outermost transaction commits, never for a rollback. The `events` option turns it off, and `Model::withoutDependentNotificationEvents()` suppresses it for one call.
+- English and Arabic translations of every message, published with the `notification-dependencies-translations` tag.
+- The `notification-dependencies-migrations` tag publishes the migration under the current date, so it runs after the application's `notifications` migration on a fresh database. Until a copy is published, the package runs its own.
+
+### Fixed
+
+- A fresh database (`migrate:fresh`, `RefreshDatabase`, CI) failed when the `notifications` migration was dated after the package migration. Publish the migration to fix it; the error message and the troubleshooting guide now say so.
+- On MariaDB 11.6+ with `innodb_snapshot_isolation`, a dependency changed after the snapshot (error 1020) left the connection believing a transaction was open, and the error was hidden by a savepoint error. The connection is now reset and the error rethrown; outside a transaction, linking is retried once.
+
+### Changed
+
+- The migration does nothing when the table it creates already exists with its columns, so a published copy runs over a table created by the package migration.
+- Every PHP file declares `strict_types`.
+- CI runs the tests against MySQL, MariaDB and PostgreSQL inside the quality gate.
+
+### Compatibility
+
+- Laravel 12.0+ on PHP 8.2 to 8.5. No breaking change: exception classes and English messages under the `en` locale stay the same, apart from the extra publish step in the missing-table message.
+
 ## 12.1.0 - 2026-11-12
 
 ### Changed

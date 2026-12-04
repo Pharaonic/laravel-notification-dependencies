@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Queue\Console\WorkCommand;
 use Pharaonic\Laravel\NotificationDependencies\Models\NotificationDependency;
