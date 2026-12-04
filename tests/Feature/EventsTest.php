@@ -51,7 +51,7 @@ class EventsTest extends TestCase
 
     public function test_a_kept_soft_deleted_dependency_dispatches_on_force_delete(): void
     {
-        config(['pharaonic.notification-dependencies.delete_on_soft_delete' => false]);
+        config(['pharaonic.notification-dependencies.cleanup_on_soft_delete' => false]);
         $order = SoftOrder::create();
         User::create()->notify((new DependentNotification)->dependsOn($order));
 
@@ -60,6 +60,16 @@ class EventsTest extends TestCase
 
         $order->forceDelete();
         Event::assertDispatchedTimes(DependentNotificationsDeleted::class, 1);
+    }
+
+    public function test_a_kept_permanent_delete_dispatches_nothing(): void
+    {
+        config(['pharaonic.notification-dependencies.cleanup_on_force_delete' => false]);
+        $order = $this->orderWithNotifications(1);
+
+        $order->delete();
+
+        Event::assertNotDispatched(DependentNotificationsDeleted::class);
     }
 
     public function test_models_without_the_trait_dispatch_with_all_models(): void

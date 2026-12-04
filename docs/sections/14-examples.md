@@ -199,7 +199,7 @@ $subscription->delete(); // the notification is deleted
 Tasks are soft deleted when archived and can be restored. Keep their notifications until a task is permanently removed:
 
 ```php title="config/pharaonic/notification-dependencies.php"
-'delete_on_soft_delete' => false,
+'cleanup_on_soft_delete' => false,
 ```
 
 ```php
